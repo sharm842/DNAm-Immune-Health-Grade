@@ -1,0 +1,11 @@
+# Do not commit participant-level inputs or outputs.
+*.csv
+*.tsv
+*.rds
+*.RData
+*.rda
+*.idat
+.Rhistory
+.Rproj.user/
+data/
+results/
