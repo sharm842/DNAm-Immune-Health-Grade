@@ -36,12 +36,16 @@ fwrite(cbc[c(3, 1, 4, 2)], "CBC_data.csv")
 
 expected <- c("IHG-I", "IHG-II", "IHG-III", "IHG-IV", NA_character_)
 
-check_output <- function(method) {
-  x <- fread("IHG_DNAm_CBC_output.csv")
+check_output <- function(method, env) {
+  x <- fread("IHG_DNAm_CBC_output.csv", na.strings = c("", "NA"))
   x <- x[match(rownames(weights), sample_id)]
+  y <- env$merged_IHG[match(rownames(weights), sample_id)]
+  print(y[, .(sample_id, CBC_per_uL, CD4_count_dnam, CD8_count_dnam, CD4CD8_ratio, IHG)])
+  print(x[, .(sample_id, IHG)])
   stopifnot(nrow(x) == 5L,
+            identical(as.character(y$IHG), expected),
             identical(x$sample_id, rownames(weights)),
-            identical(x$IHG, expected),
+            identical(as.character(x$IHG), expected),
             all(abs(rowSums(x[, colnames(ref), with=FALSE]) - 1) < 1e-6),
             is.na(x$CD4_count_dnam[5]),
             is.na(x$IHG[5]))
@@ -49,13 +53,15 @@ check_output <- function(method) {
 }
 
 # Run the original script with its default lymphocyte configuration.
-source(workflow, local=new.env())
-check_output("lymphocyte")
+e <- new.env()
+source(workflow, local=e)
+check_output("lymphocyte", e)
 
 # Run the same script with only the two configuration values changed.
 code <- readLines(workflow)
 code <- sub('^cbc_count_col <- "PALYM"', 'cbc_count_col <- "PWBC"', code)
 code <- sub('^count_source <- "lymphocyte"', 'count_source <- "wbc"', code)
-source(textConnection(code), local=new.env())
-check_output("wbc")
+e <- new.env()
+source(textConnection(code), local=e)
+check_output("wbc", e)
 cat("All synthetic smoke tests passed.\n")
